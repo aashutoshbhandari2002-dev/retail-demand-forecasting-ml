@@ -29,6 +29,9 @@ Compared on the three validation periods only. Figures are averages, except the 
 | Scikit-learn, raw units | 110.3 | 0.780 | +0.018 | 150.2 |
 | Scikit-learn, relative | 84.7 | 0.734 | +0.003 | 97.8 |
 
+These comparisons ran directly on Windows. The README figures come from the Docker stack, and tree models
+differ slightly between the two (84.8 against 84.6 for XGBoost).
+
 The change made little difference to XGBoost but stabilised the scikit-learn model.
 
 ### 6. Poisson loss, and selection by RMSE
