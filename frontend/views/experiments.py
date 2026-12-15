@@ -49,8 +49,9 @@ def _within_experiment(experiment: dict) -> None:
     )
     st.caption(MODEL_HELP)
     with st.expander("Result of each validation period"):
+        order = ["fold", "train_end", "start", "end", "products", "rmse", "mae", "wape", "bias"]
         folds = [
-            {"Model": run["label"], **fold}
+            {"model": run["label"], **{name: fold[name] for name in order}}
             for run in experiment["model_runs"]
             for fold in run["folds"]
         ]

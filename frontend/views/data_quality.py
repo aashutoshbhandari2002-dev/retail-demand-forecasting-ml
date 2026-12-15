@@ -4,6 +4,16 @@ import streamlit as st
 from frontend import api_client as api
 from frontend.shared import choose_dataset
 
+# Column order is always explicit: PostgreSQL's JSONB does not keep the order of keys.
+LABEL_COLUMNS = {
+    "record_type": "Label",
+    "count": "Rows",
+    "percent": "% of rows",
+    "units": "Units",
+    "treatment": "Treatment",
+}
+MISSING_COLUMNS = {"column": "Column", "count": "Missing", "percent": "% of rows"}
+
 
 def render() -> None:
     dataset = choose_dataset()
@@ -29,15 +39,7 @@ def render() -> None:
         record_type=lambda f: f["record_type"].str.replace("_", " ").str.capitalize()
     )
     st.dataframe(
-        shown.rename(
-            columns={
-                "record_type": "Label",
-                "count": "Rows",
-                "percent": "% of rows",
-                "units": "Units",
-                "treatment": "Treatment",
-            }
-        ),
+        shown[list(LABEL_COLUMNS)].rename(columns=LABEL_COLUMNS),
         hide_index=True,
         width="stretch",
         column_config={
@@ -56,8 +58,8 @@ def render() -> None:
     left, right = st.columns(2)
     left.subheader("Missing values")
     left.dataframe(
-        pd.DataFrame(quality["missing_values"]).rename(
-            columns={"column": "Column", "count": "Missing", "percent": "% of rows"}
+        pd.DataFrame(quality["missing_values"])[list(MISSING_COLUMNS)].rename(
+            columns=MISSING_COLUMNS
         ),
         hide_index=True,
         width="stretch",

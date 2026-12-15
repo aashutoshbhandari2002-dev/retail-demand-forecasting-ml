@@ -59,4 +59,5 @@ def render() -> None:
             width="stretch",
         )
     with st.expander("All countries as a table"):
-        st.dataframe(countries, hide_index=True, width="stretch")
+        columns = ["country", "orders", "demand_units", "revenue"]
+        st.dataframe(countries[columns], hide_index=True, width="stretch")
