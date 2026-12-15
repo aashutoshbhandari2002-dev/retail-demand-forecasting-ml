@@ -111,7 +111,7 @@ def test_product_search_and_history(client, dataset):
 def test_experiment_results(experiment):
     assert experiment["status"] == "ready", experiment["error_message"]
     assert len(experiment["model_runs"]) == 5
-    scores = [run["validation_wape"] for run in experiment["model_runs"]]
+    scores = [run["validation_rmse"] for run in experiment["model_runs"]]
     assert scores == sorted(scores)
     assert experiment["best_model"] == experiment["model_runs"][0]["model_name"]
     assert experiment["periods"]["validation_end"] < experiment["periods"]["test_start"]

@@ -172,14 +172,9 @@ def train_and_forecast(
         for name in config.models
     ]
     # Selection reads validation scores only. Choosing on the test period would make the
-    # reported test error optimistic.
-    best = min(
-        results,
-        key=lambda r: (
-            r.validation["wape"] if r.validation["wape"] is not None else np.inf,
-            r.validation["mae"],
-        ),
-    )
+    # reported test error optimistic. RMSE is lowest for a forecast of average demand, while
+    # WAPE is lowest for the median and so rewards under-forecasting skewed demand.
+    best = min(results, key=lambda result: result.validation["rmse"])
 
     progress(f"Refitting {best.label} on all weeks and forecasting")
     last = len(panel.weeks) - 1

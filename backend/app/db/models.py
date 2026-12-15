@@ -113,7 +113,7 @@ class Experiment(Base):
     finished_at: Mapped[datetime | None]
 
     model_runs: Mapped[list[ModelRun]] = relationship(
-        order_by="ModelRun.validation_wape", cascade="all, delete-orphan"
+        order_by="ModelRun.validation_rmse", cascade="all, delete-orphan"
     )
 
 

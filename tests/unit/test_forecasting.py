@@ -207,13 +207,24 @@ def test_models_are_reproducible_and_never_negative(name):
     assert (first >= 0).all() and np.isfinite(first).all()
 
 
+@pytest.mark.parametrize("name", ["hist_gradient_boosting", "xgboost"])
+def test_tree_models_scale_with_the_size_of_the_product(name):
+    """A product selling ten times as much should get a forecast of about ten times the size."""
+    small = np.random.default_rng(3).poisson(50, size=(8, 80)).astype(float)
+    panel = panel_of(np.vstack([small, small * 10]))
+    features, target = training_table(panel, 75, 4, 26)
+    model = create_model(name, {"min_samples_leaf": 20} if name.startswith("hist") else {})
+    predicted = model.fit(features, target).predict(features_at(panel, 75, [1]))
+    np.testing.assert_allclose(predicted[8:] / predicted[:8], 10, rtol=0.25)
+
+
 def test_full_training_run():
     panel = random_panel()
     result = train_and_forecast(panel, TrainingConfig(params=FAST))
     assert {model.name for model in result.models} == set(MODELS)
     assert len(result.forecasts) == 6 * 4
     assert result.forecasts["week_start"].min() == panel.weeks[-1] + pd.Timedelta(days=7)
-    best = min(result.models, key=lambda model: model.validation["wape"])
+    best = min(result.models, key=lambda model: model.validation["rmse"])
     assert result.best_model == best.name
 
 

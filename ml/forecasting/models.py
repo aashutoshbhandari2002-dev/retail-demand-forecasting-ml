@@ -61,60 +61,86 @@ class MovingAverage(ForecastModel):
         return features["mean_8"].to_numpy(dtype=float)
 
 
-class HistGradientBoosting(ForecastModel):
-    """Scikit-learn boosted trees. Poisson loss suits non-negative, skewed counts."""
+# Features measured in units, which are divided by the product's own sales level.
+UNIT_FEATURES = [
+    name
+    for name in FEATURES
+    if name.startswith(("lag_", "mean_", "std_"))
+    or name in ("lifetime_mean", "same_week_last_year", "season_mean_last_year")
+]
 
+
+class RelativeTreeModel(ForecastModel):
+    """Boosted trees that predict demand relative to each product's usual level.
+
+    Weekly sales range from under one unit to thousands. Dividing by the 26-week mean lets
+    products of every size share one pattern ("30% above normal before Christmas") and stops
+    a few bulk orders from dominating training. Weighting by the same level keeps errors
+    measured in units, so large products still count for more.
+
+    Poisson loss predicts the *mean*. Absolute-error loss would predict the median, which
+    for skewed demand is far too low (see docs/DECISIONS.md).
+    """
+
+    defaults: dict[str, Any]
+    estimator_class: type
+
+    def __init__(self, **params: Any) -> None:
+        super().__init__(**{**self.defaults, **params})
+        self.estimator = self.estimator_class(**self.params)
+
+    @staticmethod
+    def _level(features: pd.DataFrame) -> np.ndarray:
+        # The +1 avoids dividing by zero for products with no recent sales.
+        return features["mean_26"].to_numpy(dtype=float) + 1
+
+    def _relative(self, features: pd.DataFrame) -> pd.DataFrame:
+        level = self._level(features)
+        relative = features[FEATURES].copy()
+        relative[UNIT_FEATURES] = relative[UNIT_FEATURES].div(level, axis=0)
+        return relative.assign(log_level=np.log(level))
+
+    def fit(self, features: pd.DataFrame, target: np.ndarray) -> ForecastModel:
+        level = self._level(features)
+        self.estimator.fit(
+            self._relative(features), target / level, sample_weight=level / level.mean()
+        )
+        return self
+
+    def _predict(self, features: pd.DataFrame) -> np.ndarray:
+        return self.estimator.predict(self._relative(features)) * self._level(features)
+
+
+class HistGradientBoosting(RelativeTreeModel):
     name, label = "hist_gradient_boosting", "Histogram gradient boosting (scikit-learn)"
+    estimator_class = HistGradientBoostingRegressor
     defaults = {
         "loss": "poisson",
         "learning_rate": 0.05,
         "max_iter": 300,
         "max_leaf_nodes": 31,
-        "min_samples_leaf": 100,
+        "min_samples_leaf": 300,
         "l2_regularization": 1.0,
         "early_stopping": False,
         "random_state": SEED,
     }
 
-    def __init__(self, **params: Any) -> None:
-        super().__init__(**{**self.defaults, **params})
-        self.estimator = HistGradientBoostingRegressor(**self.params)
 
-    def fit(self, features: pd.DataFrame, target: np.ndarray) -> ForecastModel:
-        self.estimator.fit(features[FEATURES], target)
-        return self
-
-    def _predict(self, features: pd.DataFrame) -> np.ndarray:
-        return self.estimator.predict(features[FEATURES])
-
-
-class XGBoost(ForecastModel):
-    """XGBoost with the same loss, for a like-for-like comparison."""
-
+class XGBoost(RelativeTreeModel):
     name, label = "xgboost", "XGBoost"
+    estimator_class = XGBRegressor
     defaults = {
         "objective": "count:poisson",
         "learning_rate": 0.05,
         "n_estimators": 300,
         "max_depth": 6,
-        "min_child_weight": 50,
+        "min_child_weight": 200,
         "subsample": 0.8,
         "colsample_bytree": 0.8,
         "reg_lambda": 1.0,
         "tree_method": "hist",
         "random_state": SEED,
     }
-
-    def __init__(self, **params: Any) -> None:
-        super().__init__(**{**self.defaults, **params})
-        self.estimator = XGBRegressor(**self.params)
-
-    def fit(self, features: pd.DataFrame, target: np.ndarray) -> ForecastModel:
-        self.estimator.fit(features[FEATURES], target)
-        return self
-
-    def _predict(self, features: pd.DataFrame) -> np.ndarray:
-        return self.estimator.predict(features[FEATURES])
 
 
 MODELS: dict[str, type[ForecastModel]] = {
