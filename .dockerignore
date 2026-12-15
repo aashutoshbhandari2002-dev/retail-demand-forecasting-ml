@@ -1,0 +1,11 @@
+*
+!alembic.ini
+!requirements
+!database
+!ml
+!backend
+!frontend
+!.streamlit
+**/__pycache__
+**/*.pyc
+.env
