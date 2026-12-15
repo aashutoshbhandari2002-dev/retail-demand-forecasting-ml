@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Data, models and experiment output (reproducible, never committed)
+data/raw/*
+data/processed/*
+data/uploads/
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+storage/
+mlruns/
+mlartifacts/
+*.db
+*.parquet
+*.joblib
+
+# Tools and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

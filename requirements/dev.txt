@@ -1,0 +1,7 @@
+# Everything needed to develop and test
+-r backend.txt
+-r frontend.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.7
+openpyxl==3.1.5
