@@ -9,6 +9,8 @@ import httpx
 
 API_URL = os.environ.get("API_URL", "http://localhost:8000").rstrip("/")
 PAGE_SIZE = 500
+# One shared client keeps connections open, which makes repeated calls much faster.
+client = httpx.Client()
 
 
 class ApiError(Exception):
@@ -31,7 +33,7 @@ def _message(response: httpx.Response) -> str:
 def request(method: str, path: str, **options: Any) -> Any:
     timeout = options.pop("timeout", 30)
     try:
-        response = httpx.request(method, f"{API_URL}{path}", timeout=timeout, **options)
+        response = client.request(method, f"{API_URL}{path}", timeout=timeout, **options)
     except httpx.TimeoutException as error:
         raise ApiError("The server took too long to answer. Please try again.") from error
     except httpx.TransportError as error:

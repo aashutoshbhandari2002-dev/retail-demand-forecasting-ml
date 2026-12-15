@@ -88,7 +88,7 @@ def model_scores(runs: pd.DataFrame, metric: str, title: str, percent: bool) -> 
     ):
         values = runs[f"{period}_{metric}"]
         figure.add_bar(
-            x=runs["label"],
+            x=runs["label"].str.replace(" (", "<br>(", regex=False),
             y=values,
             name=label,
             marker_color=colour,

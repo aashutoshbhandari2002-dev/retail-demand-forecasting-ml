@@ -48,17 +48,15 @@ def render() -> None:
     summary, periods = experiment["summary"], experiment["periods"]
     runs = {run["model_name"]: run for run in experiment["model_runs"]}
     chosen = runs[experiment["best_model"]]
-    everything = _all_forecasts(experiment["id"])
     excluded = summary["products_total"] - summary["products_forecast"]
 
     columns = st.columns(4)
     columns[0].metric("Products forecast", f"{summary['products_forecast']:,}")
     columns[1].metric("Not forecast", f"{excluded:,}")
-    columns[2].metric("Total forecast units", f"{everything['forecast_units'].sum():,.0f}")
-    columns[3].metric("Weeks covered", experiment["horizon"])
+    columns[2].metric("Weeks covered", experiment["horizon"])
+    columns[3].metric("Chosen model", chosen["label"].split(" (")[0])
     st.caption(
-        f"Forecast for weeks starting {periods['forecast_start']} to {periods['forecast_end']}, "
-        f"made by: {chosen['label']}."
+        f"Forecast for weeks starting {periods['forecast_start']} to {periods['forecast_end']}."
     )
     st.info(
         "Use these as estimates. They assume recent patterns continue, and do not know about "
@@ -70,12 +68,15 @@ def render() -> None:
     _product_forecast(experiment, dataset, chosen["label"])
 
     st.subheader("All forecasts")
-    st.download_button(
-        "Download as CSV",
-        everything.to_csv(index=False),
-        file_name="demand_forecasts.csv",
-        mime="text/csv",
-    )
+    # Thousands of rows, so they are collected only when asked for.
+    if st.button("Prepare CSV of every product"):
+        st.download_button(
+            "Download CSV",
+            _all_forecasts(experiment["id"]).to_csv(index=False),
+            file_name="demand_forecasts.csv",
+            mime="text/csv",
+            type="primary",
+        )
     with st.expander(f"Why {excluded:,} products were not forecast"):
         page = api.get(f"/experiments/{experiment['id']}/ineligible-products", limit=500)
         counts = summary["products_ineligible"]
