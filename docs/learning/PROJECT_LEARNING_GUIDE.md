@@ -203,7 +203,7 @@ prediction.** Results look wonderful, then fail in real use.
 The best protection is a test that tries to break it:
 
 ```python
-altered[:, origin + 1:] = 1_000_000          # rewrite the future
+altered[:, origin + 1 :] = 1_000_000  # rewrite the future
 assert features(altered) == features(panel)  # nothing may change
 ```
 
@@ -336,7 +336,7 @@ database permanently on `commit()`. `rollback()` discards them.
 repository.bulk_insert(Product, products)
 repository.bulk_insert(WeeklyDemand, weekly)
 dataset.status = "ready"
-session.commit()        # all of it, or none of it
+session.commit()  # all of it, or none of it
 ```
 
 That is a **transaction**. If the second insert fails, no half-loaded dataset is left behind.
