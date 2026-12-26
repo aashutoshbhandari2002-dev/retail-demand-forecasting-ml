@@ -167,7 +167,6 @@ GitHub Actions runs the suite on SQLite and the integration tests again on Postg
 - [API](docs/API.md)
 - [Decisions and trade-offs](docs/DECISIONS.md)
 - [Testing](docs/TESTING.md)
-- [Learning guide](docs/learning/PROJECT_LEARNING_GUIDE.md)
 
 ## Known limitations
 
